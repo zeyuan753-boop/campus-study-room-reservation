@@ -1,0 +1,486 @@
+@startuml 逻辑视图-DDD领域模型类图
+' ============================================
+' 4+1视图 — 逻辑视图：DDD领域模型类图
+' 展示核心领域对象、聚合根、实体、值对象关系
+' 体现3种设计模式：工厂模式、策略模式、观察者模式
+' ============================================
+
+title 图2-1 DDD领域模型类图（逻辑视图）
+skinparam classAttributeIconSize 0
+skinparam classFontStyle bold
+skinparam packageStyle rectangle
+
+' ========================
+' 用户域 (User Domain)
+' ========================
+package "用户域 (User Domain)" #LightBlue {
+
+  class User <<聚合根>> {
+    - id: Long
+    - studentId: String
+    - name: String
+    - phone: String
+    - email: String
+    - passwordHash: String
+    - role: UserRole
+    - status: UserStatus
+    - createdAt: LocalDateTime
+    + register(): void
+    + updateProfile(): void
+    + disable(): void
+  }
+
+  enum UserRole {
+    STUDENT
+    ROOM_ADMIN
+    SYSTEM_ADMIN
+  }
+
+  enum UserStatus {
+    ACTIVE
+    DISABLED
+    FROZEN
+  }
+
+  class CreditAccount <<实体>> {
+    - id: Long
+    - userId: Long
+    - currentScore: Integer
+    - totalScore: Integer
+    - createdAt: LocalDateTime
+    + deduct(points: int): void
+    + add(points: int): void
+    + getScore(): int
+  }
+
+  class CreditLog <<值对象>> {
+    - id: Long
+    - userId: Long
+    - changeAmount: Integer
+    - reason: String
+    - relatedReservationId: Long
+    - createdAt: LocalDateTime
+  }
+
+  class Token <<值对象>> {
+    - accessToken: String
+    - refreshToken: String
+    - expiresIn: Long
+    - tokenType: String
+    + isExpired(): boolean
+    + refresh(): Token
+  }
+
+  User "1" -- "1" CreditAccount : 拥有
+  CreditAccount "1" -- "*" CreditLog : 记录
+  User "1" -- "*" Token : 持有
+  User --> UserRole : 角色
+  User --> UserStatus : 状态
+}
+
+' ========================
+' 自习室域 (Room Domain)
+' ========================
+package "自习室域 (Room Domain)" #LightGreen {
+
+  class StudyRoom <<聚合根>> {
+    - id: Long
+    - name: String
+    - campus: String
+    - building: String
+    - floor: Integer
+    - totalSeats: Integer
+    - status: RoomStatus
+    - createdAt: LocalDateTime
+    + getAvailableSeats(): int
+    + isOpen(): boolean
+    + getOccupancyRate(): double
+  }
+
+  enum RoomStatus {
+    OPEN
+    CLOSED
+    MAINTENANCE
+  }
+
+  class Seat <<实体>> {
+    - id: Long
+    - roomId: Long
+    - seatNumber: String
+    - seatRow: Integer
+    - seatCol: Integer
+    - status: SeatStatus
+    - qrCode: String
+    + lock(): void
+    + release(): void
+    + isAvailable(timeSlot): boolean
+  }
+
+  enum SeatStatus {
+    AVAILABLE
+    RESERVED
+    IN_USE
+    MAINTENANCE
+  }
+
+  class TimeSlot <<值对象>> {
+    - startTime: LocalDateTime
+    - endTime: LocalDateTime
+    + overlaps(other: TimeSlot): boolean
+    + duration(): Duration
+    + isValid(): boolean
+  }
+
+  class Facility <<实体>> {
+    - id: Long
+    - roomId: Long
+    - type: FacilityType
+    - name: String
+  }
+
+  enum FacilityType {
+    WIFI
+    AIR_CONDITIONER
+    POWER_OUTLET
+    PRINTER
+  }
+
+  class OpenSchedule <<值对象>> {
+    - dayOfWeek: DayOfWeek
+    - openTime: LocalTime
+    - closeTime: LocalTime
+    - effectiveDate: LocalDate
+    - expiryDate: LocalDate
+  }
+
+  StudyRoom "1" -- "*" Seat : 包含
+  StudyRoom "1" -- "*" Facility : 配置
+  StudyRoom "1" -- "*" OpenSchedule : 开放时间
+  Seat --> SeatStatus : 状态
+  StudyRoom --> RoomStatus : 状态
+}
+
+' ========================
+' 预约域 (Reservation Domain)
+' ========================
+package "预约域 (Reservation Domain)" #LightYellow {
+
+  class Reservation <<聚合根>> {
+    - id: Long
+    - userId: Long
+    - seatId: Long
+    - roomId: Long
+    - date: LocalDate
+    - timeSlot: TimeSlot
+    - status: ReservationStatus
+    - createdAt: LocalDateTime
+    - updatedAt: LocalDateTime
+    + cancel(): void
+    + modify(newSlot): void
+    + isUpcoming(): boolean
+  }
+
+  enum ReservationStatus {
+    UPCOMING
+    CHECKED_IN
+    COMPLETED
+    CANCELLED
+    NO_SHOW
+  }
+
+  class ReservationLog <<实体>> {
+    - id: Long
+    - reservationId: Long
+    - operation: OperationType
+    - operatedBy: Long
+    - createdAt: LocalDateTime
+  }
+
+  enum OperationType {
+    CREATE
+    CANCEL
+    MODIFY
+    FORCE_CANCEL
+  }
+
+  Reservation --> ReservationStatus : 状态
+  Reservation "1" -- "*" ReservationLog : 操作日志
+  Reservation "*" -- "1" Seat : 关联座位
+}
+
+' ========================
+' 考勤域 (Attendance Domain)
+' ========================
+package "考勤域 (Attendance Domain)" #LightPink {
+
+  class AttendanceRecord <<聚合根>> {
+    - id: Long
+    - reservationId: Long
+    - userId: Long
+    - seatId: Long
+    - status: AttendanceStatus
+    + getActualDuration(): Duration
+    + isLate(): boolean
+    + isEarlyLeave(): boolean
+  }
+
+  enum AttendanceStatus {
+    PENDING
+    CHECKED_IN
+    COMPLETED
+    NO_SHOW
+  }
+
+  class CheckIn <<实体>> {
+    - id: Long
+    - attendanceId: Long
+    - checkInTime: LocalDateTime
+    - gpsLatitude: Double
+    - gpsLongitude: Double
+    - deviceInfo: String
+    - ipAddress: String
+  }
+
+  class CheckOut <<实体>> {
+    - id: Long
+    - attendanceId: Long
+    - checkOutTime: LocalDateTime
+    - gpsLatitude: Double
+    - gpsLongitude: Double
+  }
+
+  AttendanceRecord "1" -- "1" CheckIn : 签到
+  AttendanceRecord "1" -- "0..1" CheckOut : 签退
+  AttendanceRecord --> AttendanceStatus : 状态
+  AttendanceRecord "*" -- "1" Reservation : 关联预约
+}
+
+' ========================
+' 违规域 (Violation Domain)
+' ========================
+package "违规域 (Violation Domain)" #LightSalmon {
+
+  class Violation <<聚合根>> {
+    - id: Long
+    - userId: Long
+    - reservationId: Long
+    - type: ViolationType
+    - source: ViolationSource
+    - status: ViolationStatus
+    - description: String
+    - detectedAt: LocalDateTime
+  }
+
+  enum ViolationType {
+    NO_SHOW
+    LATE
+    EARLY_LEAVE
+    PROXY_CHECKIN
+    GHOST_STUDY
+  }
+
+  enum ViolationSource {
+    AUTO_DETECT
+    AI_DETECTION
+    MANUAL_REPORT
+  }
+
+  enum ViolationStatus {
+    PENDING_REVIEW
+    CONFIRMED
+    APPEALED
+    DISMISSED
+  }
+
+  class Penalty <<实体>> {
+    - id: Long
+    - violationId: Long
+    - creditDeduction: Integer
+    - restrictionDays: Integer
+    - reason: String
+    + execute(userId): void
+  }
+
+  class Appeal <<实体>> {
+    - id: Long
+    - violationId: Long
+    - reason: String
+    - evidenceUrls: List<String>
+    - status: AppealStatus
+    - reviewedAt: LocalDateTime
+    - reviewComment: String
+  }
+
+  enum AppealStatus {
+    PENDING
+    APPROVED
+    REJECTED
+  }
+
+  Violation "1" -- "1" Penalty : 处罚
+  Violation "1" -- "0..1" Appeal : 申诉
+  Violation --> ViolationType : 类型
+  Violation --> ViolationSource : 来源
+  Violation --> ViolationStatus : 状态
+  Appeal --> AppealStatus : 申诉状态
+}
+
+' ========================
+' AI域 (AI Domain)
+' ========================
+package "AI域 (AI Domain)" #Lavender {
+
+  class RecommendResult <<聚合根>> {
+    - id: Long
+    - userId: Long
+    - strategy: String
+    - results: List<RecommendItem>
+    - clickedItemId: Long
+    - createdAt: LocalDateTime
+  }
+
+  class RecommendItem <<值对象>> {
+    - roomId: Long
+    - seatId: Long
+    - score: Double
+    - reasons: List<String>
+  }
+
+  class UserProfile <<实体>> {
+    - id: Long
+    - userId: Long
+    - preferredCampus: String
+    - preferredFacilities: List<String>
+    - avgDuration: Integer
+    - peakHours: List<Integer>
+    - totalReservations: Integer
+    - similarityVector: double[]
+    + isColdStart(): boolean
+    + updateSimilarity(): void
+  }
+
+  class AnomalyResult <<聚合根>> {
+    - id: Long
+    - userId: Long
+    - anomalyScore: Double
+    - anomalyType: AnomalyType
+    - features: AnomalyFeature
+    - status: AlertStatus
+    - detectedAt: LocalDateTime
+  }
+
+  enum AnomalyType {
+    PROXY_SUSPECT
+    GHOST_STUDY
+    ABNORMAL_SCHEDULE
+    CREDIT_DECLINE
+  }
+
+  enum AlertStatus {
+    HIGH_RISK
+    SUSPICIOUS
+    REVIEWED_CONFIRMED
+    REVIEWED_DISMISSED
+  }
+
+  class AnomalyFeature <<值对象>> {
+    - checkInTimeMean: double
+    - checkInTimeVar: double
+    - durationMean: double
+    - durationVar: double
+    - deviceEntropy: double
+    - ipEntropy: double
+    - cancelRate: double
+    - noShowRate: double
+    - creditTrend: double
+  }
+
+  RecommendResult "1" -- "*" RecommendItem : 包含
+  UserProfile "1" -- "*" RecommendResult : 产生
+  AnomalyResult "1" -- "1" AnomalyFeature : 特征
+  AnomalyResult --> AnomalyType : 异常类型
+  AnomalyResult --> AlertStatus : 预警状态
+}
+
+' ========================
+' 通知域 (Notification Domain)
+' ========================
+package "通知域 (Notification Domain)" #HoneyDew {
+
+  class Notification <<聚合根>> {
+    - id: Long
+    - userId: Long
+    - type: NotificationType
+    - channel: NotificationChannel
+    - title: String
+    - content: String
+    - status: SendStatus
+    - sentAt: LocalDateTime
+  }
+
+  enum NotificationType {
+    RESERVATION_REMINDER
+    VIOLATION_NOTICE
+    SYSTEM_ANNOUNCEMENT
+    QUEUE_NOTICE
+  }
+
+  enum NotificationChannel {
+    APP_PUSH
+    SMS
+    EMAIL
+  }
+
+  enum SendStatus {
+    PENDING
+    SENT
+    FAILED
+  }
+}
+
+' ========================
+' 统计域 (Statistics Domain)
+' ========================
+package "统计域 (Statistics Domain)" #Cornsilk {
+
+  class StatReport <<聚合根>> {
+    - id: Long
+    - type: ReportType
+    - scope: StatScope
+    - period: StatPeriod
+    - data: JSON
+    - generatedAt: LocalDateTime
+  }
+
+  enum ReportType {
+    USAGE_TREND
+    VIOLATION_TREND
+    OCCUPANCY_RATE
+  }
+
+  enum StatScope {
+    PERSONAL
+    AREA
+    GLOBAL
+  }
+
+  enum StatPeriod {
+    TODAY
+    WEEKLY
+    MONTHLY
+  }
+}
+
+' ========================
+' 域间关系
+' ========================
+User "1" -- "*" Reservation : 创建
+User "1" -- "1" UserProfile : 画像
+User "1" -- "*" CreditLog : 积分记录
+Reservation "1" -- "1" AttendanceRecord : 产生考勤
+Reservation "1" -- "0..1" Violation : 触发违规
+Violation "1" -- "1" Penalty : 处罚影响
+Penalty ..> CreditAccount : 扣减信用分
+AnomalyResult ..> Violation : AI检测生成违规
+
+@enduml

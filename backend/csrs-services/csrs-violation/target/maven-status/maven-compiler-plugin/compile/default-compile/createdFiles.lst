@@ -1,0 +1,15 @@
+com\csrs\violation\controller\ViolationController.class
+com\csrs\violation\domain\Violation$ViolationBuilder.class
+com\csrs\violation\domain\Violation.class
+com\csrs\violation\service\ViolationService.class
+com\csrs\violation\dto\ViolationDTO.class
+com\csrs\violation\dto\AppealDTO.class
+com\csrs\violation\domain\Appeal$AppealBuilder.class
+com\csrs\violation\repository\AppealMapper.class
+com\csrs\violation\domain\Appeal.class
+com\csrs\violation\dto\AppealDTO$AppealDTOBuilder.class
+com\csrs\violation\service\impl\ViolationServiceImpl.class
+com\csrs\violation\ViolationApplication.class
+com\csrs\violation\dto\CreateAppealDTO.class
+com\csrs\violation\dto\ViolationDTO$ViolationDTOBuilder.class
+com\csrs\violation\repository\ViolationMapper.class

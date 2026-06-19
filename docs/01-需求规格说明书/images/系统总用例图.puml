@@ -1,0 +1,148 @@
+@startuml 系统总用例图
+' ============================================
+' 校园自习室预约系统 - 系统总用例图
+' 展示角色与用例之间的关系
+' ============================================
+
+title 图1-5 校园自习室预约系统 — 总用例图
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+
+' ============ 角色定义 ============
+actor "学生" as Student <<主要参与者>>
+actor "自习室管理员" as RoomAdmin <<主要参与者>>
+actor "系统管理员" as SysAdmin <<主要参与者>>
+actor "教务系统" as EduSystem <<外部系统>>
+actor "通知推送服务" as PushService <<外部系统>>
+
+' ============ 用户管理模块 ============
+package "用户管理模块" {
+  usecase "注册账号" as UC_REG
+  usecase "登录系统" as UC_LOGIN
+  usecase "管理个人信息" as UC_PROFILE
+  usecase "用户账号管理" as UC_USER_MGMT
+  usecase "角色权限分配" as UC_ROLE
+}
+
+' ============ 自习室管理模块 ============
+package "自习室管理模块" {
+  usecase "浏览自习室列表" as UC_ROOM_LIST
+  usecase "搜索自习室" as UC_ROOM_SEARCH
+  usecase "查看自习室详情\n与座位状态" as UC_ROOM_DETAIL
+  usecase "管理自习室信息" as UC_ROOM_MGMT
+  usecase "管理座位信息" as UC_SEAT_MGMT
+  usecase "配置开放时间" as UC_ROOM_TIME
+}
+
+' ============ 预约管理模块 ============
+package "预约管理模块" {
+  usecase "创建预约" as UC_RESERVE
+  usecase "取消预约" as UC_CANCEL
+  usecase "修改预约" as UC_MODIFY
+  usecase "查看预约记录" as UC_RESERVE_HIST
+  usecase "强制取消预约" as UC_FORCE_CANCEL
+  usecase "加入等待队列" as UC_WAIT_QUEUE
+}
+
+' ============ 考勤管理模块 ============
+package "考勤管理模块" {
+  usecase "扫码签到" as UC_CHECKIN
+  usecase "扫码签退" as UC_CHECKOUT
+  usecase "查看考勤记录" as UC_ATTEND_HIST
+  usecase "手动签退" as UC_MANUAL_CHECKOUT
+}
+
+' ============ 违规管理模块 ============
+package "违规管理模块" {
+  usecase "查看违规记录" as UC_VIOLATION_HIST
+  usecase "违规申诉" as UC_APPEAL
+  usecase "处理违规" as UC_VIOLATION_HANDLE
+  usecase "管理信用积分" as UC_CREDIT
+}
+
+' ============ 通知管理模块 ============
+package "通知管理模块" {
+  usecase "接收通知" as UC_NOTIFY_RECV
+  usecase "发送通知" as UC_NOTIFY_SEND
+  usecase "管理通知偏好" as UC_NOTIFY_PREF
+  usecase "发布系统公告" as UC_ANNOUNCE
+}
+
+' ============ 数据统计模块 ============
+package "数据统计模块" {
+  usecase "查看个人使用报告" as UC_PERSONAL_STATS
+  usecase "查看区域数据看板" as UC_AREA_STATS
+  usecase "查看全局数据大屏" as UC_GLOBAL_STATS
+  usecase "导出统计数据" as UC_EXPORT_STATS
+}
+
+' ============ AI智能服务模块 ============
+package "AI智能服务模块" {
+  usecase "智能推荐自习室" as UC_AI_RECOMMEND
+  usecase "考勤异常智能分析" as UC_AI_ANOMALY
+  usecase "查看AI预警结果" as UC_AI_ALERT_VIEW
+  usecase "管理AI模型配置" as UC_AI_CONFIG
+}
+
+' ============ 角色与用例关联 ============
+' 学生用例
+Student --> UC_REG
+Student --> UC_LOGIN
+Student --> UC_PROFILE
+Student --> UC_ROOM_LIST
+Student --> UC_ROOM_SEARCH
+Student --> UC_ROOM_DETAIL
+Student --> UC_RESERVE
+Student --> UC_CANCEL
+Student --> UC_MODIFY
+Student --> UC_RESERVE_HIST
+Student --> UC_WAIT_QUEUE
+Student --> UC_CHECKIN
+Student --> UC_CHECKOUT
+Student --> UC_ATTEND_HIST
+Student --> UC_VIOLATION_HIST
+Student --> UC_APPEAL
+Student --> UC_NOTIFY_RECV
+Student --> UC_NOTIFY_PREF
+Student --> UC_PERSONAL_STATS
+Student --> UC_AI_RECOMMEND
+
+' 自习室管理员用例
+RoomAdmin --> UC_LOGIN
+RoomAdmin --> UC_PROFILE
+RoomAdmin --> UC_ROOM_LIST
+RoomAdmin --> UC_ROOM_SEARCH
+RoomAdmin --> UC_ROOM_DETAIL
+RoomAdmin --> UC_ROOM_MGMT
+RoomAdmin --> UC_SEAT_MGMT
+RoomAdmin --> UC_ROOM_TIME
+RoomAdmin --> UC_FORCE_CANCEL
+RoomAdmin --> UC_MANUAL_CHECKOUT
+RoomAdmin --> UC_VIOLATION_HIST
+RoomAdmin --> UC_VIOLATION_HANDLE
+RoomAdmin --> UC_CREDIT
+RoomAdmin --> UC_NOTIFY_SEND
+RoomAdmin --> UC_ANNOUNCE
+RoomAdmin --> UC_AREA_STATS
+RoomAdmin --> UC_AI_ALERT_VIEW
+
+' 系统管理员用例
+SysAdmin --> UC_USER_MGMT
+SysAdmin --> UC_ROLE
+SysAdmin --> UC_GLOBAL_STATS
+SysAdmin --> UC_EXPORT_STATS
+SysAdmin --> UC_AI_CONFIG
+
+' 扩展关系
+UC_RESERVE ..> UC_AI_RECOMMEND : <<extend>>\n冲突时触发推荐
+UC_CHECKIN ..> UC_VIOLATION_HANDLE : <<extend>>\n未签到触发违规
+UC_AI_ANOMALY ..> UC_VIOLATION_HANDLE : <<extend>>\n异常触发违规处理
+UC_RESERVE ..> UC_WAIT_QUEUE : <<extend>>\n满座时加入队列
+
+' 外部系统交互
+UC_LOGIN ..> EduSystem : <<依赖>>\nSSO认证
+UC_NOTIFY_SEND ..> PushService : <<依赖>>\n推送消息
+
+@enduml

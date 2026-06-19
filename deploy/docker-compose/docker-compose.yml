@@ -1,0 +1,224 @@
+version: '3.8'
+
+# CSRS 校园自习室预约系统 Docker Compose 部署
+# 使用: docker compose up -d
+
+services:
+  # ==================== 基础设施 ====================
+  nacos:
+    image: docker.m.daocloud.io/nacos/nacos-server:v2.3.1
+    container_name: csrs-nacos
+    environment:
+      - MODE=standalone
+      - PREFER_HOST_MODE=hostname
+    ports:
+      - "8848:8848"
+      - "9848:9848"
+    volumes:
+      - nacos-data:/home/nacos/data
+
+  mysql:
+    image: docker.m.daocloud.io/library/mysql:8.0.36
+    container_name: csrs-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD:-Csrs@2026}
+      MYSQL_DATABASE: csrs
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ../sql/mysql-schema.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      retries: 5
+
+  redis:
+    image: docker.m.daocloud.io/library/redis:7.0-alpine
+    container_name: csrs-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes
+
+  rabbitmq:
+    image: docker.m.daocloud.io/library/rabbitmq:3.12-management-alpine
+    container_name: csrs-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports: []
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+
+  # ==================== 微服务层 ====================
+  csrs-gateway:
+    build:
+      context: ../..
+      dockerfile: deploy/dockerfiles/gateway/Dockerfile
+    container_name: csrs-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - NACOS_SERVER=nacos:8848
+    depends_on:
+      - nacos
+    restart: always
+
+  csrs-auth:
+    build:
+      context: ../..
+      dockerfile: deploy/dockerfiles/auth/Dockerfile
+    container_name: csrs-auth
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - NACOS_SERVER=nacos:8848
+      - MYSQL_HOST=mysql
+      - REDIS_HOST=redis
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      nacos:
+        condition: service_started
+    restart: always
+
+  csrs-user:
+    build:
+      context: ../..
+      dockerfile: deploy/dockerfiles/user/Dockerfile
+    container_name: csrs-user
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - NACOS_SERVER=nacos:8848
+      - MYSQL_HOST=mysql
+      - REDIS_HOST=redis
+    depends_on:
+      mysql:
+        condition: service_healthy
+      nacos:
+        condition: service_started
+    restart: always
+
+  csrs-room:
+    build:
+      context: ../..
+      dockerfile: deploy/dockerfiles/room/Dockerfile
+    container_name: csrs-room
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - NACOS_SERVER=nacos:8848
+      - MYSQL_HOST=mysql
+      - REDIS_HOST=redis
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    restart: always
+
+  csrs-reservation:
+    build:
+      context: ../..
+      dockerfile: deploy/dockerfiles/reservation/Dockerfile
+    container_name: csrs-reservation
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - NACOS_SERVER=nacos:8848
+      - MYSQL_HOST=mysql
+      - REDIS_HOST=redis
+      - RABBITMQ_HOST=rabbitmq
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      rabbitmq:
+        condition: service_started
+    restart: always
+
+  csrs-attendance:
+    build:
+      context: ../..
+      dockerfile: deploy/dockerfiles/attendance/Dockerfile
+    container_name: csrs-attendance
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - NACOS_SERVER=nacos:8848
+      - MYSQL_HOST=mysql
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: always
+
+  csrs-notification:
+    build:
+      context: ../..
+      dockerfile: deploy/dockerfiles/notification/Dockerfile
+    container_name: csrs-notification
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - NACOS_SERVER=nacos:8848
+      - RABBITMQ_HOST=rabbitmq
+    depends_on:
+      rabbitmq:
+        condition: service_started
+    restart: always
+
+  csrs-ai:
+    build:
+      context: ../..
+      dockerfile: deploy/dockerfiles/ai/Dockerfile
+    container_name: csrs-ai
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - NACOS_SERVER=nacos:8848
+      - MYSQL_HOST=mysql
+      - REDIS_HOST=redis
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: always
+
+  # ==================== 前端 ====================
+  csrs-frontend:
+    build:
+      context: ../..
+      dockerfile: deploy/dockerfiles/frontend/Dockerfile
+    container_name: csrs-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - csrs-gateway
+    restart: always
+
+  # ==================== 监控 ====================
+  prometheus:
+    image: docker.m.daocloud.io/prom/prometheus:latest
+    container_name: csrs-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus-data:/prometheus
+
+  grafana:
+    image: docker.m.daocloud.io/grafana/grafana:latest
+    container_name: csrs-grafana
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+
+volumes:
+  nacos-data:
+  mysql-data:
+  redis-data:
+  rabbitmq-data:
+  prometheus-data:
+  grafana-data:

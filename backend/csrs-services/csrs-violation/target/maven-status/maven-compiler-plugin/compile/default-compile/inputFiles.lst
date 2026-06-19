@@ -1,0 +1,11 @@
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-violation\src\main\java\com\csrs\violation\controller\ViolationController.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-violation\src\main\java\com\csrs\violation\domain\Appeal.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-violation\src\main\java\com\csrs\violation\domain\Violation.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-violation\src\main\java\com\csrs\violation\dto\AppealDTO.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-violation\src\main\java\com\csrs\violation\dto\CreateAppealDTO.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-violation\src\main\java\com\csrs\violation\dto\ViolationDTO.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-violation\src\main\java\com\csrs\violation\repository\AppealMapper.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-violation\src\main\java\com\csrs\violation\repository\ViolationMapper.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-violation\src\main\java\com\csrs\violation\service\impl\ViolationServiceImpl.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-violation\src\main\java\com\csrs\violation\service\ViolationService.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-violation\src\main\java\com\csrs\violation\ViolationApplication.java

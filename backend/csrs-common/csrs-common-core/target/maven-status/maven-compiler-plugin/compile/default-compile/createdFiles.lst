@@ -1,0 +1,6 @@
+com\csrs\common\core\base\BaseEntity.class
+com\csrs\common\core\exception\BusinessException.class
+com\csrs\common\core\base\PageDTO.class
+com\csrs\common\core\config\MyBatisPlusConfig$1.class
+com\csrs\common\core\config\MyBatisPlusConfig.class
+com\csrs\common\core\result\R.class

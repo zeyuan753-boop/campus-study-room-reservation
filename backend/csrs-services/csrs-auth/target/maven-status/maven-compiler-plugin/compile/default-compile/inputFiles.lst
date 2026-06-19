@@ -1,0 +1,9 @@
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-auth\src\main\java\com\csrs\auth\AuthApplication.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-auth\src\main\java\com\csrs\auth\controller\AuthController.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-auth\src\main\java\com\csrs\auth\domain\User.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-auth\src\main\java\com\csrs\auth\dto\LoginDTO.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-auth\src\main\java\com\csrs\auth\dto\LoginResultDTO.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-auth\src\main\java\com\csrs\auth\dto\RegisterDTO.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-auth\src\main\java\com\csrs\auth\repository\UserMapper.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-auth\src\main\java\com\csrs\auth\service\AuthService.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-auth\src\main\java\com\csrs\auth\service\impl\AuthServiceImpl.java

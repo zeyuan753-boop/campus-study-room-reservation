@@ -1,0 +1,10 @@
+com\csrs\user\service\UserService.class
+com\csrs\user\dto\UpdateUserDTO.class
+com\csrs\user\controller\UserController.class
+com\csrs\user\domain\User.class
+com\csrs\user\dto\UserDTO$UserDTOBuilder.class
+com\csrs\user\UserApplication.class
+com\csrs\user\service\impl\UserServiceImpl.class
+com\csrs\user\domain\User$UserBuilder.class
+com\csrs\user\dto\UserDTO.class
+com\csrs\user\repository\UserMapper.class

@@ -1,0 +1,15 @@
+com\csrs\statistics\dto\DashboardDTO$HotRoom.class
+com\csrs\statistics\dto\DailySummaryDTO$DailySummaryDTOBuilder.class
+com\csrs\statistics\dto\DashboardDTO$HotRoom$HotRoomBuilder.class
+com\csrs\statistics\repository\DailySummaryMapper.class
+com\csrs\statistics\task\StatisticsScheduleTask.class
+com\csrs\statistics\domain\DailySummary.class
+com\csrs\statistics\dto\DailySummaryDTO.class
+com\csrs\statistics\service\StatisticsService.class
+com\csrs\statistics\dto\DashboardDTO$TrendItem.class
+com\csrs\statistics\dto\DashboardDTO$DashboardDTOBuilder.class
+com\csrs\statistics\dto\DashboardDTO.class
+com\csrs\statistics\service\impl\StatisticsServiceImpl.class
+com\csrs\statistics\StatisticsApplication.class
+com\csrs\statistics\controller\StatisticsController.class
+com\csrs\statistics\dto\DashboardDTO$TrendItem$TrendItemBuilder.class

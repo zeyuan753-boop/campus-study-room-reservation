@@ -1,0 +1,11 @@
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-room\src\main\java\com\csrs\room\controller\RoomController.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-room\src\main\java\com\csrs\room\domain\Seat.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-room\src\main\java\com\csrs\room\domain\StudyRoom.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-room\src\main\java\com\csrs\room\dto\RoomSearchDTO.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-room\src\main\java\com\csrs\room\dto\SeatDTO.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-room\src\main\java\com\csrs\room\dto\StudyRoomDTO.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-room\src\main\java\com\csrs\room\repository\SeatMapper.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-room\src\main\java\com\csrs\room\repository\StudyRoomMapper.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-room\src\main\java\com\csrs\room\RoomApplication.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-room\src\main\java\com\csrs\room\service\impl\RoomServiceImpl.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-room\src\main\java\com\csrs\room\service\RoomService.java

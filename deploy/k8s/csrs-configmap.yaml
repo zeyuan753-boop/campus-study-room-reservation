@@ -1,0 +1,62 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: csrs-config
+  namespace: csrs
+data:
+  nacos-server: "nacos.csrs.svc.cluster.local:8848"
+  mysql-host: "mysql.csrs.svc.cluster.local"
+  redis-host: "redis.csrs.svc.cluster.local"
+  rabbitmq-host: "rabbitmq.csrs.svc.cluster.local"
+  mysql-database: "csrs"
+  spring-profiles-active: "k8s"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: csrs-gateway-config
+  namespace: csrs
+data:
+  application.yml: |
+    server:
+      port: 8080
+    spring:
+      cloud:
+        gateway:
+          routes:
+            - id: auth-service
+              uri: lb://csrs-auth
+              predicates:
+                - Path=/api/v1/auth/**
+            - id: user-service
+              uri: lb://csrs-user
+              predicates:
+                - Path=/api/v1/users/**
+            - id: room-service
+              uri: lb://csrs-room
+              predicates:
+                - Path=/api/v1/rooms/**
+            - id: reservation-service
+              uri: lb://csrs-reservation
+              predicates:
+                - Path=/api/v1/reservations/**
+            - id: attendance-service
+              uri: lb://csrs-attendance
+              predicates:
+                - Path=/api/v1/attendance/**
+            - id: violation-service
+              uri: lb://csrs-violation
+              predicates:
+                - Path=/api/v1/violations/**
+            - id: notification-service
+              uri: lb://csrs-notification
+              predicates:
+                - Path=/api/v1/notifications/**
+            - id: ai-service
+              uri: lb://csrs-ai
+              predicates:
+                - Path=/api/v1/ai/**
+            - id: statistics-service
+              uri: lb://csrs-statistics
+              predicates:
+                - Path=/api/v1/stats/**

@@ -1,0 +1,10 @@
+com\csrs\auth\dto\RegisterDTO.class
+com\csrs\auth\AuthApplication.class
+com\csrs\auth\domain\User.class
+com\csrs\auth\repository\UserMapper.class
+com\csrs\auth\controller\AuthController.class
+com\csrs\auth\service\impl\AuthServiceImpl.class
+com\csrs\auth\dto\LoginResultDTO$LoginResultDTOBuilder.class
+com\csrs\auth\service\AuthService.class
+com\csrs\auth\dto\LoginDTO.class
+com\csrs\auth\dto\LoginResultDTO.class

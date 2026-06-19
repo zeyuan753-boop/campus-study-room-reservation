@@ -1,0 +1,118 @@
+@startuml 过程视图-AI推荐时序图
+' ============================================
+' 4+1视图 — 过程视图2：AI智能推荐流程时序图
+' 展示AI推荐引擎的离线计算+在线推理架构
+' ============================================
+
+title 图5-2 过程视图 — AI智能推荐时序图（AI业务流程）
+
+actor "学生" as Student
+participant "Vue3 前端" as Frontend
+participant "Gateway" as Gateway
+participant "AI\nService" as AISvc
+participant "Redis\n(缓存)" as Redis
+participant "User\nService" as UserSvc
+participant "Room\nService" as RoomSvc
+participant "MySQL\n(AI数据)" as DB
+participant "定时任务\n(离线计算)" as CronJob
+
+== 0. 离线计算阶段（每日凌晨执行） ==
+
+CronJob -> CronJob : 凌晨02:00触发
+CronJob -> DB : 查询所有用户近30天预约记录
+DB --> CronJob : 返回历史数据
+
+CronJob -> CronJob : 计算用户相似度矩阵\n(协同过滤)
+note right
+  <b>计算步骤：</b>
+  1. 构建用户-自习室评分矩阵
+  2. 计算余弦相似度
+  3. 取TopK=50相似用户
+  4. 聚合相似用户的偏好自习室
+end note
+
+CronJob -> Redis : 缓存相似度矩阵\nKEY: cf:user:similarity:{userId}\nTTL: 24h
+
+CronJob -> DB : 更新用户画像
+note right
+  <b>画像字段：</b>
+  - 偏好校区
+  - 偏好设施
+  - 平均使用时长
+  - 高峰时段
+  - 历史预约数
+end note
+
+== 1. 用户发起推荐请求 ==
+
+Student -> Frontend : 点击「智能推荐」或\n因预约冲突触发推荐
+Frontend -> Gateway : GET /api/v1/ai/recommend?userId={userId}&lat={lat}&lng={lng}
+Gateway -> AISvc : 路由至ai-service
+
+== 2. 加载用户画像 ==
+
+AISvc -> Redis : 读取用户画像\nKEY: user:profile:{userId}
+Redis --> AISvc : 返回画像数据
+
+alt 老用户（totalReservations ≥ 10）
+
+  AISvc -> Redis : 读取相似度矩阵\nKEY: cf:user:similarity:{userId}
+  Redis --> AISvc : 返回TopK相似用户列表
+
+  AISvc -> DB : 查询相似用户的偏好自习室\nSELECT room_id FROM user_preference\nWHERE user_id IN (...)
+  DB --> AISvc : 候选自习室列表
+
+  AISvc -> AISvc : 协同过滤得分计算\nscore = Σ(sim × preference_weight)
+
+else 新用户（冷启动）
+
+  AISvc -> AISvc : 使用冷启动策略\n基于距离+空闲率+设施
+end
+
+== 3. 获取实时数据 ==
+
+AISvc -> RoomSvc : OpenFeign: 获取当前所有开放自习室的\n实时座位数据
+RoomSvc -> Redis : 查询座位状态\nKEYS: seat:status:*
+Redis --> RoomSvc : 所有自习室实时数据
+RoomSvc --> AISvc : 自习室列表+空闲率+距离
+
+AISvc -> AISvc : 多因子加权计算
+note right
+  <b>最终得分 = </b>
+  0.30 × 协同过滤得分 +
+  0.25 × 距离归一化得分 +
+  0.20 × 实时空闲率得分 +
+  0.15 × 设施匹配得分 +
+  0.10 × 时段匹配得分
+end note
+
+== 4. 生成推荐结果 ==
+
+AISvc -> AISvc : 排序Top5，附加推荐理由
+note right
+  <b>推荐理由生成：</b>
+  - 得分最高因子→主推荐理由
+  - LLM生成自然语言推荐语
+  - 示例："离你最近（步行3分钟）且常去"
+end note
+
+AISvc -> DB : 记录推荐结果\nINSERT INTO recommend_log\n(含推荐列表+得分)
+DB --> AISvc : OK
+
+AISvc --> Gateway --> Frontend : 200 OK {recommendations: [...]}
+
+== 5. 用户交互反馈 ==
+
+Frontend -> Frontend : 渲染推荐卡片列表
+Student -> Frontend : 点击某个推荐卡片
+
+Frontend -> Gateway : POST /api/v1/ai/recommend/feedback\n{userId, recommendId, clickedItemId}
+Gateway -> AISvc : 记录用户点击反馈
+
+AISvc -> DB : UPDATE recommend_log\nSET clicked_item_id=? \n(用于模型评估CTR)
+
+AISvc --> Frontend : OK
+
+Student -> Frontend : 继续预约流程（进入UC-03）
+
+@enduml

@@ -1,0 +1,529 @@
+@startuml 开发视图-包图与组件依赖
+
+' ============================================
+' 4+1视图 —— 开发视图
+' 校园自习室预约系统
+' 前后端包图 + 微服务组件依赖图
+' ============================================
+
+title 图3-1 开发视图——前后端包图与组件依赖图
+
+skinparam packageStyle rectangle
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam linetype ortho
+
+' =====================================================
+' 基础设施层
+' =====================================================
+package "Infrastructure 基础设施层" #FFF8DC {
+
+  database "MySQL" as MySQL
+  collections "Redis" as Redis
+  queue "RabbitMQ" as MQ
+
+  component "Nacos\n服务注册中心" as Nacos
+  component "MinIO\n对象存储" as MinIO
+}
+
+' =====================================================
+' 后端系统
+' =====================================================
+package "Backend（Java17 + Spring Boot 3.2.5）" #LightBlue {
+
+  package "common 公共模块" #E8E8E8 {
+
+    [common-core] <<module>>
+    [common-security] <<module>>
+    [common-log] <<module>>
+    [common-exception] <<module>>
+    [common-swagger] <<module>>
+
+  }
+
+  package "gateway-service" #FFE4B5 {
+
+    [GatewayApplication] <<启动类>>
+
+    package "config" {
+      [RouteConfig]
+      [CorsConfig]
+      [SecurityConfig]
+    }
+
+    package "filter" {
+      [AuthGlobalFilter]
+      [RateLimitFilter]
+      [LogFilter]
+    }
+
+    package "handler" {
+      [SwaggerHandler]
+      [FallbackHandler]
+    }
+  }
+
+  package "auth-service" #FFE4B5 {
+
+    [AuthApplication] <<启动类>>
+
+    package "controller" {
+      [AuthController]
+      [TokenController]
+    }
+
+    package "service" {
+      interface AuthService
+      [AuthServiceImpl]
+      [TokenService]
+    }
+
+    package "repository" {
+      [UserAuthRepository]
+      [TokenRepository]
+    }
+
+    package "domain" {
+      [UserAuth] <<实体>>
+      [TokenPair] <<值对象>>
+      [AuthStrategy] <<策略接口>>
+    }
+
+    [OAuth2Config]
+    [JwtProvider]
+  }
+
+  package "user-service" #FFE4B5 {
+
+    [UserApplication] <<启动类>>
+
+    package "controller" {
+      [UserController]
+      [CreditController]
+    }
+
+    package "service" {
+      interface UserService
+      [UserServiceImpl]
+      [CreditService]
+    }
+
+    package "repository" {
+      [UserRepository]
+      [CreditAccountRepository]
+    }
+
+    package "domain" {
+      [User] <<聚合根>>
+      [CreditAccount] <<实体>>
+    }
+  }
+
+  package "room-service" #FFE4B5 {
+
+    [RoomApplication]
+
+    package "controller" {
+      [RoomController]
+      [SeatController]
+    }
+
+    package "service" {
+      [RoomService]
+      [SeatService]
+    }
+
+    package "repository" {
+      [RoomRepository]
+      [SeatRepository]
+    }
+
+    package "domain" {
+      [StudyRoom]
+      [Seat]
+    }
+  }
+
+  package "reservation-service" #FFE4B5 {
+
+    [ReservationApplication]
+
+    package "controller" {
+      [ReservationController]
+    }
+
+    package "service" {
+
+      interface ReservationService
+
+      [ReservationServiceImpl]
+      [ConflictDetector]
+      [ReservationValidator]
+    }
+
+    package "repository" {
+      [ReservationRepository]
+    }
+
+    package "domain" {
+      [Reservation]
+      [TimeSlot]
+    }
+
+    package "client" {
+      [RoomClient]
+      [UserClient]
+    }
+  }
+
+  package "attendance-service" #FFE4B5 {
+
+    [AttendanceApplication]
+
+    package "controller" {
+      [AttendanceController]
+    }
+
+    package "service" {
+      [AttendanceService]
+      [CheckInService]
+    }
+
+    package "repository" {
+      [AttendanceRepository]
+    }
+
+    package "domain" {
+      [AttendanceRecord]
+      [CheckIn]
+      [CheckOut]
+    }
+  }
+
+  package "violation-service" #FFE4B5 {
+
+    [ViolationApplication]
+
+    package "controller" {
+      [ViolationController]
+    }
+
+    package "service" {
+      [ViolationService]
+      [PenaltyService]
+    }
+
+    package "factory" {
+      [PenaltyFactory]
+      [NoShowPenaltyFactory] <<工厂模式>>
+    }
+
+    package "listener" {
+      [ViolationEventListener] <<观察者模式>>
+    }
+
+    package "repository" {
+      [ViolationRepository]
+    }
+
+    package "domain" {
+      [Violation]
+      [Penalty]
+      [Appeal]
+    }
+  }
+
+  package "notification-service" #FFE4B5 {
+
+    [NotificationApplication]
+
+    package "controller" {
+      [NotificationController]
+    }
+
+    package "service" {
+      [NotificationService]
+      [PushService]
+    }
+
+    package "listener" {
+      [ReservationListener]
+      [ViolationListener]
+    }
+
+    package "repository" {
+      [NotificationRepository]
+    }
+  }
+
+  package "ai-service" #FFE4B5 {
+
+    [AiApplication]
+
+    package "controller" {
+      [RecommendController]
+      [AnomalyController]
+    }
+
+    package "service" {
+
+      interface RecommendStrategy <<策略模式>>
+
+      [CollaborativeFilterStrategy]
+      [ColdStartStrategy]
+      [AnomalyDetector]
+    }
+
+    package "repository" {
+      [RecommendRepository]
+      [AnomalyRepository]
+    }
+
+    package "domain" {
+      [RecommendResult]
+      [AnomalyResult]
+      [UserProfile]
+    }
+  }
+
+  package "statistics-service" #FFE4B5 {
+
+    [StatisticsApplication]
+
+    package "controller" {
+      [StatsController]
+    }
+
+    package "service" {
+      [StatsService]
+      [Aggregator]
+    }
+
+    package "repository" {
+      [StatsRepository]
+    }
+  }
+}
+
+' =====================================================
+' 前端系统
+' =====================================================
+package "Frontend（Vue3 + TypeScript + Pinia）" #LightGreen {
+
+  package "api接口层" as API {
+
+    [auth.ts]
+    [user.ts]
+    [room.ts]
+    [reservation.ts]
+    [attendance.ts]
+    [ai.ts]
+  }
+
+  package "stores状态管理" as STORES {
+
+    [useAuthStore]
+    [useUserStore]
+    [useRoomStore]
+    [useReservationStore]
+    [useNotificationStore]
+  }
+
+  package "views页面层" as VIEWS {
+
+    [LoginView]
+    [RegisterView]
+    [HomeView]
+    [RoomListView]
+    [RoomDetailView]
+    [ReservationView]
+    [MyReservationsView]
+    [AttendanceView]
+    [ViolationView]
+    [DashboardView]
+  }
+
+  package "components组件层" as COMPONENTS {
+
+    [RoomCard.vue]
+    [SeatMap.vue]
+    [TimeSlotPicker.vue]
+    [QRScanner.vue]
+    [RecommendCard.vue]
+    [CreditBadge.vue]
+    [NotificationBell.vue]
+    [StatChart.vue]
+    [LayoutHeader.vue]
+    [LayoutSidebar.vue]
+  }
+
+  package "composables组合函数" {
+
+    [useAuth.ts]
+    [useQRScan.ts]
+    [useLocation.ts]
+    [usePolling.ts]
+    [useWebSocket.ts]
+  }
+
+  package "router路由" {
+
+    [index.ts]
+    [guards.ts]
+  }
+
+  package "utils工具类" {
+
+    [request.ts] <<Axios封装>>
+    [storage.ts]
+    [validators.ts]
+  }
+
+  package "types类型定义" {
+
+    [user.d.ts]
+    [room.d.ts]
+    [reservation.d.ts]
+    [api.d.ts]
+  }
+}
+
+' =====================================================
+' 前端内部依赖
+' =====================================================
+
+API --> [request.ts] : HTTP请求
+STORES --> API : 调用接口
+VIEWS --> STORES : 获取状态
+VIEWS --> COMPONENTS : 组合组件
+COMPONENTS --> STORES : 状态读取
+
+[index.ts] --> [guards.ts]
+[guards.ts] --> [useAuthStore]
+
+' =====================================================
+' 网关调用关系
+' =====================================================
+
+GatewayApplication --> AuthController
+GatewayApplication --> UserController
+GatewayApplication --> RoomController
+GatewayApplication --> ReservationController
+GatewayApplication --> AttendanceController
+GatewayApplication --> ViolationController
+GatewayApplication --> NotificationController
+GatewayApplication --> RecommendController
+GatewayApplication --> StatsController
+
+' =====================================================
+' 微服务依赖关系
+' =====================================================
+
+ReservationServiceImpl --> RoomClient
+ReservationServiceImpl --> UserClient
+
+RoomClient --> RoomService
+UserClient --> UserService
+
+ViolationEventListener --> NotificationService
+
+ReservationListener --> NotificationService
+ViolationListener --> NotificationService
+
+RecommendController --> RecommendStrategy
+
+RecommendStrategy <|-- CollaborativeFilterStrategy
+RecommendStrategy <|-- ColdStartStrategy
+
+AuthService <|.. AuthServiceImpl
+UserService <|.. UserServiceImpl
+ReservationService <|.. ReservationServiceImpl
+
+PenaltyFactory <|-- NoShowPenaltyFactory
+
+' =====================================================
+' 数据层依赖
+' =====================================================
+
+UserRepository --> MySQL
+CreditAccountRepository --> MySQL
+
+RoomRepository --> MySQL
+SeatRepository --> MySQL
+
+ReservationRepository --> MySQL
+
+AttendanceRepository --> MySQL
+
+ViolationRepository --> MySQL
+
+NotificationRepository --> MySQL
+
+RecommendRepository --> MySQL
+AnomalyRepository --> MySQL
+
+StatsRepository --> MySQL
+
+' =====================================================
+' Redis缓存
+' =====================================================
+
+AuthServiceImpl --> Redis
+UserServiceImpl --> Redis
+RoomService --> Redis
+ReservationServiceImpl --> Redis
+
+' =====================================================
+' RabbitMQ消息总线
+' =====================================================
+
+ViolationService --> MQ
+NotificationService --> MQ
+ReservationServiceImpl --> MQ
+
+' =====================================================
+' Nacos服务注册中心
+' =====================================================
+
+GatewayApplication --> Nacos
+
+AuthApplication --> Nacos
+UserApplication --> Nacos
+RoomApplication --> Nacos
+ReservationApplication --> Nacos
+AttendanceApplication --> Nacos
+ViolationApplication --> Nacos
+NotificationApplication --> Nacos
+AiApplication --> Nacos
+StatisticsApplication --> Nacos
+
+' =====================================================
+' 文件存储
+' =====================================================
+
+NotificationService --> MinIO
+AiApplication --> MinIO
+
+' =====================================================
+' 前后端通信
+' =====================================================
+
+Frontend --> GatewayApplication : HTTPS REST API\nJSON
+
+note right of Frontend
+<b>通信规范</b>
+
+1. RESTful API
+
+2. HTTPS传输
+
+3. JWT身份认证
+
+4. JSON数据格式
+
+5. WebSocket实时推送
+
+6. CDN + Nginx静态资源部署
+end note
+
+@enduml

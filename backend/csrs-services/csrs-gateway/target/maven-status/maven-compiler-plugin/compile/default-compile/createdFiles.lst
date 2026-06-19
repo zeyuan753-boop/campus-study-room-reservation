@@ -1,0 +1,3 @@
+com\csrs\gateway\config\CorsConfig.class
+com\csrs\gateway\GatewayApplication.class
+com\csrs\gateway\filter\AuthGlobalFilter.class

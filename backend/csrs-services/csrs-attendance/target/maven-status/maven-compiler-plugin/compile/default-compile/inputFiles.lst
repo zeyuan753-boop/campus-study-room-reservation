@@ -1,0 +1,9 @@
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-attendance\src\main\java\com\csrs\attendance\AttendanceApplication.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-attendance\src\main\java\com\csrs\attendance\controller\AttendanceController.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-attendance\src\main\java\com\csrs\attendance\domain\AttendanceRecord.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-attendance\src\main\java\com\csrs\attendance\dto\AttendanceDTO.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-attendance\src\main\java\com\csrs\attendance\dto\CheckInDTO.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-attendance\src\main\java\com\csrs\attendance\dto\CheckOutDTO.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-attendance\src\main\java\com\csrs\attendance\repository\AttendanceMapper.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-attendance\src\main\java\com\csrs\attendance\service\AttendanceService.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-attendance\src\main\java\com\csrs\attendance\service\impl\AttendanceServiceImpl.java

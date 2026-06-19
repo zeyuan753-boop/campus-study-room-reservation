@@ -1,0 +1,266 @@
+@startuml 物理视图-云原生部署拓扑图
+
+title 图4-1 物理视图——K8s云原生部署拓扑图
+
+left to right direction
+
+skinparam rectangleBorderColor #333
+skinparam rectangleFontSize 12
+skinparam nodeFontSize 11
+skinparam shadowing false
+skinparam linetype ortho
+
+' ========================
+' 外部访问层
+' ========================
+rectangle "外部访问层 (Internet)" #LightCoral {
+
+  node "用户浏览器" as Browser
+  node "微信小程序" as MiniProgram
+  node "第三方系统\n(教务系统)" as ThirdParty
+
+}
+
+' ========================
+' DMZ安全区域
+' ========================
+rectangle "DMZ 安全区域" #LightYellow {
+
+  rectangle "Nginx Ingress 节点" #FFD700 {
+
+    node "Nginx Pod\nreplicas:2\nCPU:0.5c\nMem:512Mi\n80/443" as Nginx
+
+    note right of Nginx
+      功能:
+      - SSL/TLS终结
+      - 静态资源服务
+      - 反向代理
+      - 限流限速
+    end note
+
+  }
+
+}
+
+' ========================
+' Kubernetes 集群
+' ========================
+rectangle "K8s集群 (Docker Desktop K8s 1.29)" #LightBlue {
+
+  rectangle "Service Mesh层" #BBDEFB {
+
+    rectangle "Gateway Service\nClusterIP:10.100.0.10\nPort:8080" as GatewaySvc
+
+  }
+
+  rectangle "Gateway Pods" #FFF9C4 {
+
+    node "gateway-pod-1\n0.5C / 1Gi" as GW1
+    node "gateway-pod-2\n0.5C / 1Gi" as GW2
+
+    note bottom of GW1
+      Spring Cloud Gateway
+      - 统一鉴权
+      - 请求路由
+      - 限流熔断
+      - CORS配置
+    end note
+
+  }
+
+  rectangle "核心业务服务" #C8E6C9 {
+
+    rectangle "user-service" {
+      node "user-pod-1\n0.5C/1Gi" as US1
+      node "user-pod-2\n0.5C/1Gi" as US2
+    }
+
+    rectangle "room-service" {
+      node "room-pod-1\n0.5C/1Gi" as RS1
+      node "room-pod-2\n0.5C/1Gi" as RS2
+    }
+
+    rectangle "reservation-service" {
+      node "resv-pod-1\n1C/1.5Gi" as RVS1
+      node "resv-pod-2\n1C/1.5Gi" as RVS2
+    }
+
+    rectangle "attendance-service" {
+      node "att-pod-1\n0.5C/1Gi" as AT1
+    }
+
+    rectangle "violation-service" {
+      node "viol-pod-1\n0.5C/1Gi" as VL1
+    }
+
+    rectangle "notification-service" {
+      node "notif-pod-1\n0.5C/1Gi" as NF1
+    }
+
+    rectangle "ai-service" {
+
+      node "ai-pod-1\n2C/2Gi" as AI1
+
+      note right of AI1
+        AI推理服务
+        CPU:2核
+        内存:2Gi
+      end note
+
+    }
+
+    rectangle "statistics-service" {
+      node "stat-pod-1\n0.5C/1Gi" as ST1
+    }
+
+  }
+
+  rectangle "基础设施层" #FFE0B2 {
+
+    rectangle "Nacos集群" {
+      node "nacos-0\n8848" as NC1
+      node "nacos-1\n8848" as NC2
+    }
+
+    rectangle "Redis集群" {
+      node "redis-master\n6379" as RD1
+      node "redis-slave\n6379" as RD2
+    }
+
+    rectangle "RabbitMQ" {
+      node "rabbitmq\n5672\n15672" as MQ
+    }
+
+  }
+
+  rectangle "数据库层" #E1BEE7 {
+
+    node "MySQL 8.0\n2C/4Gi\nPV:50Gi\n3306" as MySQL
+
+    node "达梦数据库8\n2C/4Gi\nPV:50Gi\n5236" as DaMeng
+
+  }
+
+  rectangle "监控运维层" #CFD8DC {
+
+    node "SkyWalking" as SW
+    node "Elasticsearch" as ES
+    node "Kibana" as KB
+    node "Prometheus" as PM
+    node "Grafana" as GF
+
+  }
+
+}
+
+' ========================
+' 外部访问
+' ========================
+
+Browser --> Nginx : HTTPS 443
+MiniProgram --> Nginx : HTTPS
+ThirdParty --> Nginx : 校内专线
+
+Nginx --> GatewaySvc : HTTP
+
+GatewaySvc --> GW1
+GatewaySvc --> GW2
+
+' ========================
+' 网关路由
+' ========================
+
+GW1 --> US1 : /user/**
+GW1 --> RS1 : /room/**
+GW1 --> RVS1 : /reservation/**
+GW1 --> AT1 : /attendance/**
+GW1 --> VL1 : /violation/**
+GW1 --> NF1 : /notification/**
+GW1 --> AI1 : /ai/**
+GW1 --> ST1 : /statistics/**
+
+' ========================
+' OpenFeign调用
+' ========================
+
+RVS1 --> US1 : 查询用户信用分
+RVS1 --> RS1 : 查询座位状态
+
+AT1 --> RVS1 : 获取预约信息
+
+VL1 --> US1 : 获取信用账户
+
+AI1 --> RS1 : 获取实时座位数据
+AI1 --> US1 : 获取用户画像
+
+' ========================
+' RabbitMQ消息通信
+' ========================
+
+RVS1 --> MQ : 发布预约事件
+NF1 --> MQ : 消费通知事件
+VL1 --> MQ : 消费违规事件
+
+' ========================
+' 数据库访问
+' ========================
+
+US1 --> MySQL
+RS1 --> MySQL
+RVS1 --> MySQL
+AT1 --> MySQL
+VL1 --> MySQL
+NF1 --> MySQL
+AI1 --> MySQL
+ST1 --> MySQL
+
+US1 --> DaMeng
+RS1 --> DaMeng
+
+' ========================
+' Redis缓存
+' ========================
+
+US1 --> RD1 : Token缓存
+RS1 --> RD1 : 座位缓存
+RVS1 --> RD1 : 分布式锁
+
+' ========================
+' Nacos注册中心
+' ========================
+
+GW1 --> NC1
+US1 --> NC1
+RS1 --> NC1
+RVS1 --> NC1
+AT1 --> NC1
+VL1 --> NC1
+NF1 --> NC1
+AI1 --> NC1
+ST1 --> NC1
+
+' ========================
+' 链路追踪
+' ========================
+
+US1 --> SW
+RS1 --> SW
+RVS1 --> SW
+AT1 --> SW
+VL1 --> SW
+
+SW --> ES
+ES --> KB
+
+' ========================
+' 监控
+' ========================
+
+US1 --> PM
+RS1 --> PM
+RVS1 --> PM
+AT1 --> PM
+
+PM --> GF
+
+@enduml

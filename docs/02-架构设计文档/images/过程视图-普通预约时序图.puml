@@ -1,0 +1,118 @@
+@startuml 过程视图-普通预约时序图
+
+title 图5-1 过程视图——学生预约自习室时序图（普通业务流程）
+
+autonumber
+
+actor "学生" as Student
+
+participant "Vue3前端" as Frontend
+participant "Nginx" as Nginx
+participant "Gateway\n(Spring Cloud Gateway)" as Gateway
+
+participant "Reservation\nService" as ResvSvc
+participant "User\nService" as UserSvc
+participant "Room\nService" as RoomSvc
+
+database "Redis\n缓存/分布式锁" as Redis
+database "MySQL" as DB
+
+queue "RabbitMQ" as MQ
+
+participant "Notification\nService" as NotifSvc
+
+== 用户认证阶段 ==
+
+Student -> Frontend : 点击预约座位
+
+Frontend -> Frontend : 读取JWT Token
+
+Frontend -> Nginx : GET /rooms/{id}/seats
+Nginx -> Gateway : 转发请求
+
+Gateway -> Gateway : AuthGlobalFilter校验Token
+
+Gateway -> UserSvc : 验证Token
+
+UserSvc --> Gateway : Token有效
+
+Gateway -> RoomSvc : 查询座位信息
+
+RoomSvc -> Redis : 查询座位缓存
+
+Redis --> RoomSvc : 返回座位状态
+
+RoomSvc --> Gateway : 座位列表
+
+Gateway --> Nginx : 返回结果
+Nginx --> Frontend : 返回结果
+
+Frontend -> Frontend : 渲染座位平面图
+
+== 选择座位与时间 ==
+
+Student -> Frontend : 选择座位和时间段
+
+Frontend -> Frontend : 本地校验\n预约时长≤4小时
+
+== 创建预约 ==
+
+Student -> Frontend : 点击确认预约
+
+Frontend -> Nginx : POST /reservations
+
+Nginx -> Gateway : 转发请求
+
+Gateway -> ResvSvc : 创建预约
+
+ResvSvc -> UserSvc : 查询信用分
+
+UserSvc -> DB : 查询信用账户
+
+DB --> UserSvc : 当前信用分85
+
+UserSvc --> ResvSvc : 信用分通过
+
+ResvSvc -> ResvSvc : 检查预约次数
+
+ResvSvc -> Redis : 获取分布式锁
+
+Redis --> ResvSvc : 获取成功
+
+ResvSvc -> DB : 检查时间冲突
+
+DB --> ResvSvc : 无冲突
+
+ResvSvc -> DB : 插入预约记录
+
+DB --> ResvSvc : reservationId
+
+ResvSvc -> Redis : 更新座位缓存
+
+ResvSvc -> MQ : 发布预约事件
+
+ResvSvc -> Redis : 释放锁
+
+ResvSvc --> Gateway : 返回预约结果
+
+Gateway --> Nginx : 200 OK
+
+Nginx --> Frontend : 200 OK
+
+Frontend -> Frontend : 显示预约成功
+
+== 异步通知 ==
+
+NotifSvc -> MQ : 订阅预约事件
+
+MQ --> NotifSvc : 推送预约事件
+
+NotifSvc -> NotifSvc : 创建通知记录
+
+NotifSvc -> DB : 保存通知
+
+DB --> NotifSvc : 保存成功
+
+NotifSvc --> Student : APP推送\n预约成功通知
+
+@enduml

@@ -1,0 +1,16 @@
+com\csrs\room\domain\StudyRoom$StudyRoomBuilder.class
+com\csrs\room\dto\StudyRoomDTO$StudyRoomDTOBuilder.class
+com\csrs\room\dto\RoomSearchDTO.class
+com\csrs\room\domain\Seat$SeatBuilder.class
+com\csrs\room\repository\StudyRoomMapper.class
+com\csrs\room\dto\StudyRoomDTO.class
+com\csrs\room\service\impl\RoomServiceImpl.class
+com\csrs\room\service\RoomService.class
+com\csrs\room\domain\Seat.class
+com\csrs\room\domain\StudyRoom.class
+com\csrs\room\dto\SeatDTO.class
+com\csrs\room\repository\SeatMapper.class
+com\csrs\room\RoomApplication.class
+com\csrs\room\dto\SeatDTO$SeatDTOBuilder.class
+com\csrs\room\service\impl\RoomServiceImpl$1.class
+com\csrs\room\controller\RoomController.class

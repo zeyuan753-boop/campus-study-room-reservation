@@ -1,0 +1,315 @@
+@startuml 数据库ER图
+' ============================================
+' 校园自习室预约系统 — 数据库ER图
+' 包含13张核心表及关系
+' ============================================
+
+title 图3-1 校园自习室预约系统数据库ER图
+
+!define table(x) class x << (T,#FFAAAA) >>
+!define primary_key(x) <b><u>x</u></b>
+!define foreign_key(x) <i>x</i>
+!define index(x) <color:blue>x</color>
+
+' ========================
+' 用户与权限相关表
+' ========================
+table(sys_user) {
+  primary_key(id): BIGINT <<PK>>
+  student_id: VARCHAR(20) <<UK>>
+  username: VARCHAR(50)
+  password_hash: VARCHAR(255)
+  real_name: VARCHAR(50)
+  phone: VARCHAR(20) <<UK>>
+  email: VARCHAR(100)
+  department: VARCHAR(100)
+  class_name: VARCHAR(50)
+  role: TINYINT <<1学生 2管理员 3超级管理员>>
+  status: TINYINT <<1启用 0禁用>>
+  credit_score: INT <<默认100>>
+  created_at: DATETIME
+  updated_at: DATETIME
+}
+
+table(sys_role) {
+  primary_key(id): BIGINT <<PK>>
+  role_name: VARCHAR(50)
+  role_code: VARCHAR(50) <<UK>>
+  description: VARCHAR(200)
+  created_at: DATETIME
+}
+
+table(sys_user_role) {
+  primary_key(id): BIGINT <<PK>>
+  foreign_key(user_id): BIGINT <<FK>>
+  foreign_key(role_id): BIGINT <<FK>>
+  created_at: DATETIME
+}
+
+table(credit_log) {
+  primary_key(id): BIGINT <<PK>>
+  foreign_key(user_id): BIGINT <<FK>> <<INDEX>>
+  change_amount: INT
+  reason: VARCHAR(255)
+  related_type: VARCHAR(50)
+  foreign_key(related_id): BIGINT
+  before_score: INT
+  after_score: INT
+  created_at: DATETIME <<INDEX>>
+}
+
+' ========================
+' 自习室相关表
+' ========================
+table(study_room) {
+  primary_key(id): BIGINT <<PK>>
+  name: VARCHAR(100)
+  campus: VARCHAR(50) <<INDEX>>
+  building: VARCHAR(50) <<INDEX>>
+  floor: INT
+  total_seats: INT
+  available_seats: INT
+  status: TINYINT <<1开放 2关闭 3维护>>
+  facilities: VARCHAR(500) <<JSON数组>>
+  description: VARCHAR(500)
+  longitude: DECIMAL(10,7)
+  latitude: DECIMAL(10,7)
+  created_at: DATETIME
+  updated_at: DATETIME
+}
+
+table(seat) {
+  primary_key(id): BIGINT <<PK>>
+  foreign_key(room_id): BIGINT <<FK>> <<INDEX>>
+  seat_number: VARCHAR(20)
+  seat_row: INT
+  seat_column: INT
+  status: TINYINT <<1空闲 2已预约 3使用中 4维护>>
+  qr_code: VARCHAR(255) <<UK>>
+  created_at: DATETIME
+  updated_at: DATETIME
+}
+
+table(open_schedule) {
+  primary_key(id): BIGINT <<PK>>
+  foreign_key(room_id): BIGINT <<FK>> <<INDEX>>
+  day_of_week: TINYINT <<1-7>>
+  open_time: TIME
+  close_time: TIME
+  effective_date: DATE
+  expiry_date: DATE
+  created_at: DATETIME
+}
+
+' ========================
+' 预约相关表
+' ========================
+table(reservation) {
+  primary_key(id): BIGINT <<PK>>
+  foreign_key(user_id): BIGINT <<FK>> <<INDEX>>
+  foreign_key(room_id): BIGINT <<FK>>
+  foreign_key(seat_id): BIGINT <<FK>> <<INDEX>>
+  reservation_date: DATE <<INDEX>>
+  start_time: TIME
+  end_time: TIME
+  status: TINYINT <<0待签到 1已签到 2已完成 3已取消 4NoShow>>
+  actual_start_time: DATETIME
+  actual_end_time: DATETIME
+  cancel_time: DATETIME
+  cancel_reason: VARCHAR(500)
+  created_at: DATETIME
+  updated_at: DATETIME
+}
+
+table(waiting_queue) {
+  primary_key(id): BIGINT <<PK>>
+  foreign_key(user_id): BIGINT <<FK>> <<INDEX>>
+  foreign_key(room_id): BIGINT <<FK>>
+  foreign_key(seat_id): BIGINT <<FK>>
+  target_date: DATE
+  start_time: TIME
+  end_time: TIME
+  status: TINYINT <<1等待中 2已通知 3已过期 4已取消>>
+  notified_at: DATETIME
+  expired_at: DATETIME
+  created_at: DATETIME
+}
+
+' ========================
+' 考勤相关表
+' ========================
+table(attendance_record) {
+  primary_key(id): BIGINT <<PK>>
+  foreign_key(reservation_id): BIGINT <<FK>> <<UK>>
+  foreign_key(user_id): BIGINT <<FK>> <<INDEX>>
+  foreign_key(seat_id): BIGINT <<FK>>
+  status: TINYINT <<0待签到 1已签到 2已完成 3NoShow>>
+  check_in_time: DATETIME
+  check_in_latitude: DECIMAL(10,7)
+  check_in_longitude: DECIMAL(10,7)
+  check_in_device: VARCHAR(255)
+  check_in_ip: VARCHAR(50)
+  check_out_time: DATETIME
+  check_out_latitude: DECIMAL(10,7)
+  check_out_longitude: DECIMAL(10,7)
+  actual_duration: INT <<分钟>>
+  is_late: TINYINT <<0否 1是>>
+  is_early_leave: TINYINT <<0否 1是>>
+  created_at: DATETIME
+  updated_at: DATETIME
+}
+
+' ========================
+' 违规相关表
+' ========================
+table(violation) {
+  primary_key(id): BIGINT <<PK>>
+  foreign_key(user_id): BIGINT <<FK>> <<INDEX>>
+  foreign_key(reservation_id): BIGINT <<FK>>
+  violation_type: VARCHAR(50) <<INDEX>> <<NOSHOW/LATE/EARLY_LEAVE/PROXY/GHOST>>
+  source: VARCHAR(50) <<AUTO/AI/MANUAL>>
+  description: VARCHAR(500)
+  credit_deduction: INT
+  status: TINYINT <<0待审核 1已确认 2申诉中 3已驳回>>
+  ai_anomaly_id: BIGINT
+  reviewed_by: BIGINT
+  reviewed_at: DATETIME
+  review_comment: VARCHAR(500)
+  created_at: DATETIME
+}
+
+table(appeal) {
+  primary_key(id): BIGINT <<PK>>
+  foreign_key(violation_id): BIGINT <<FK>> <<UK>>
+  foreign_key(user_id): BIGINT <<FK>>
+  reason: VARCHAR(500)
+  evidence_urls: TEXT <<JSON数组>>
+  status: TINYINT <<0待处理 1已通过 2已驳回>>
+  handled_by: BIGINT
+  handled_at: DATETIME
+  handler_comment: VARCHAR(500)
+  created_at: DATETIME
+}
+
+' ========================
+' 通知相关表
+' ========================
+table(notification) {
+  primary_key(id): BIGINT <<PK>>
+  foreign_key(user_id): BIGINT <<FK>> <<INDEX>>
+  type: VARCHAR(50) <<REMINDER/VIOLATION/ANNOUNCEMENT/QUEUE>>
+  channel: VARCHAR(50) <<PUSH/SMS/EMAIL>>
+  title: VARCHAR(200)
+  content: TEXT
+  status: TINYINT <<0待发送 1已发送 2已读 3失败>>
+  related_type: VARCHAR(50)
+  related_id: BIGINT
+  sent_at: DATETIME
+  read_at: DATETIME
+  created_at: DATETIME
+}
+
+' ========================
+' AI相关表
+' ========================
+table(user_behavior) {
+  primary_key(id): BIGINT <<PK>>
+  foreign_key(user_id): BIGINT <<FK>> <<INDEX>>
+  behavior_type: VARCHAR(50) <<VIEW/CLICK/RESERVE/CANCEL>>
+  target_type: VARCHAR(50) <<ROOM/SEAT/RECOMMEND>>
+  target_id: BIGINT
+  session_id: VARCHAR(100)
+  device_info: VARCHAR(500)
+  ip_address: VARCHAR(50)
+  duration_ms: BIGINT
+  created_at: DATETIME <<INDEX>>
+}
+
+table(recommend_log) {
+  primary_key(id): BIGINT <<PK>>
+  foreign_key(user_id): BIGINT <<FK>> <<INDEX>>
+  strategy: VARCHAR(50) <<COLLABORATIVE/COLD_START>>
+  request_context: TEXT <<JSON>>
+  results: TEXT <<JSON推荐列表>>
+  clicked_item_id: BIGINT
+  clicked_item_type: VARCHAR(50)
+  conversion: TINYINT <<0未转化 1已预约>>
+  response_time_ms: INT
+  created_at: DATETIME <<INDEX>>
+}
+
+table(user_profile) {
+  primary_key(id): BIGINT <<PK>>
+  foreign_key(user_id): BIGINT <<FK>> <<UK>>
+  preferred_campus: VARCHAR(50)
+  preferred_facilities: VARCHAR(500) <<JSON>>
+  avg_duration: INT <<分钟>>
+  peak_hours: VARCHAR(200) <<JSON>>
+  total_reservations: INT
+  total_completed: INT
+  similarity_vector: TEXT <<JSON向量>>
+  is_cold_start: TINYINT
+  updated_at: DATETIME
+}
+
+table(anomaly_result) {
+  primary_key(id): BIGINT <<PK>>
+  foreign_key(user_id): BIGINT <<FK>> <<INDEX>>
+  anomaly_score: DECIMAL(5,4) <<INDEX>>
+  anomaly_type: VARCHAR(50) <<PROXY/GHOST/ABNORMAL_SCHEDULE/CREDIT_DECLINE>>
+  feature_vector: TEXT <<JSON>>
+  feature_contributions: TEXT <<JSON>>
+  status: TINYINT <<0未处理 1已确认 2已驳回 3已忽略>>
+  detected_at: DATETIME <<INDEX>>
+  reviewed_by: BIGINT
+  reviewed_at: DATETIME
+  review_result: VARCHAR(50)
+  created_at: DATETIME
+}
+
+' ========================
+' 统计相关表
+' ========================
+table(stat_daily_summary) {
+  primary_key(id): BIGINT <<PK>>
+  stat_date: DATE <<UK>>
+  stat_scope: VARCHAR(50) <<GLOBAL>>
+  total_reservations: INT
+  total_checkins: INT
+  total_noshows: INT
+  avg_occupancy_rate: DECIMAL(5,2)
+  peak_hour: INT
+  peak_room_id: BIGINT
+  total_violations: INT
+  created_at: DATETIME
+}
+
+' ========================
+' 表关系定义
+' ========================
+sys_user ||--o{ sys_user_role : "1:N"
+sys_role ||--o{ sys_user_role : "1:N"
+sys_user ||--o{ credit_log : "1:N"
+sys_user ||--o{ reservation : "1:N"
+sys_user ||--o{ attendance_record : "1:N"
+sys_user ||--o{ violation : "1:N"
+sys_user ||--o{ notification : "1:N"
+sys_user ||--o{ user_behavior : "1:N"
+sys_user ||--o{ recommend_log : "1:N"
+sys_user ||--o{ anomaly_result : "1:N"
+sys_user ||--|| user_profile : "1:1"
+
+study_room ||--o{ seat : "1:N"
+study_room ||--o{ open_schedule : "1:N"
+study_room ||--o{ reservation : "1:N"
+
+seat ||--o{ reservation : "1:N"
+seat ||--o{ waiting_queue : "1:N"
+
+reservation ||--|| attendance_record : "1:1"
+reservation ||--o{ violation : "1:N"
+
+violation ||--o| appeal : "1:0..1"
+violation ||--o| anomaly_result : "AI检测触发"
+
+@enduml

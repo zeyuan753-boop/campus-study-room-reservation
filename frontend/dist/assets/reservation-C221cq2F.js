@@ -1,0 +1,1 @@
+import{r as a}from"./request-BbARyc7q.js";function s(e){return a.post("/reservations",e)}function i(e,r){return a.delete(`/reservations/${e}`,{params:{userId:r}})}function c(e,r=1,n=10){return a.get("/reservations/my",{params:{userId:e,page:r,size:n}}).then(t=>(t==null?void 0:t.records)??t??[])}export{i as a,s as c,c as g};

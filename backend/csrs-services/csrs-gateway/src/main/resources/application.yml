@@ -1,0 +1,66 @@
+server:
+  port: 8080
+
+spring:
+  main:
+    web-application-type: reactive
+  application:
+    name: csrs-gateway
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_SERVER:localhost:8848}
+      config:
+        server-addr: ${NACOS_SERVER:localhost:8848}
+        file-extension: yaml
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+      routes:
+        # 认证服务
+        - id: csrs-auth
+          uri: lb://csrs-auth
+          predicates:
+            - Path=/api/v1/auth/**
+        # 用户服务
+        - id: csrs-user
+          uri: lb://csrs-user
+          predicates:
+            - Path=/api/v1/users/**
+        # 自习室服务 - 查询接口公开
+        - id: csrs-room
+          uri: lb://csrs-room
+          predicates:
+            - Path=/api/v1/rooms/**
+        # 预约服务
+        - id: csrs-reservation
+          uri: lb://csrs-reservation
+          predicates:
+            - Path=/api/v1/reservations/**
+        # 考勤服务
+        - id: csrs-attendance
+          uri: lb://csrs-attendance
+          predicates:
+            - Path=/api/v1/attendance/**
+        # 违规服务
+        - id: csrs-violation
+          uri: lb://csrs-violation
+          predicates:
+            - Path=/api/v1/violations/**
+        # 通知服务
+        - id: csrs-notification
+          uri: lb://csrs-notification
+          predicates:
+            - Path=/api/v1/notifications/**
+        # AI服务
+        - id: csrs-ai
+          uri: lb://csrs-ai
+          predicates:
+            - Path=/api/v1/ai/**
+        # 统计服务
+        - id: csrs-statistics
+          uri: lb://csrs-statistics
+          predicates:
+            - Path=/api/v1/statistics/**

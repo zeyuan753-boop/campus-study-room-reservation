@@ -1,0 +1,9 @@
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-statistics\src\main\java\com\csrs\statistics\controller\StatisticsController.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-statistics\src\main\java\com\csrs\statistics\domain\DailySummary.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-statistics\src\main\java\com\csrs\statistics\dto\DailySummaryDTO.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-statistics\src\main\java\com\csrs\statistics\dto\DashboardDTO.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-statistics\src\main\java\com\csrs\statistics\repository\DailySummaryMapper.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-statistics\src\main\java\com\csrs\statistics\service\impl\StatisticsServiceImpl.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-statistics\src\main\java\com\csrs\statistics\service\StatisticsService.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-statistics\src\main\java\com\csrs\statistics\StatisticsApplication.java
+C:\正点原子\校园自习室预约系统\backend\csrs-services\csrs-statistics\src\main\java\com\csrs\statistics\task\StatisticsScheduleTask.java

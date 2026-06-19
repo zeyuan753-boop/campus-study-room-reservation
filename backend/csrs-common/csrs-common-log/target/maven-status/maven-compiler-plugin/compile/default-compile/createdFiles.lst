@@ -1,0 +1,3 @@
+com\csrs\common\log\annotation\Log$Level.class
+com\csrs\common\log\annotation\Log.class
+com\csrs\common\log\aspect\LogAspect.class
